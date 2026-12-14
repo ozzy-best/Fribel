@@ -95,6 +95,9 @@ button:disabled{opacity:.4;cursor:default}
 .back{display:flex;align-items:center;gap:2px;background:transparent;color:var(--pr);padding:4px 2px;margin:-4px 0 12px;box-shadow:none}.back svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .big2{font-size:1.35rem;font-weight:800;margin:2px 0;letter-spacing:-.02em}
 .no{width:24px;height:24px;border-radius:50%;border:2px solid var(--bd);display:flex;align-items:center;justify-content:center;font-size:.8rem;flex:none}.ar.ok .no{background:var(--ok);border-color:var(--ok);color:#fff}
+.days{display:flex;gap:4px;margin:8px 0}.days button{flex:1;padding:9px 0;border-radius:10px;background:var(--prs);color:var(--pr);font-size:.78rem;box-shadow:none}.days button.on{background:var(--pr);color:var(--on)}
+.win{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 6px 8px 12px;border-radius:12px;background:var(--bg);margin:6px 0;font-size:.92rem}.win button{padding:2px 10px;background:transparent;color:var(--er);box-shadow:none;font-size:1.2rem}
+.obh{margin:18px 0 2px;font-weight:800;font-size:1.05rem}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -113,6 +116,8 @@ const _C = window.CSN_CONFIG || {};   // värdena ligger i config.js
 const SUPABASE_URL = _C.url || "";
 const SUPABASE_ANON_KEY = _C.key || "";
 const SUPPORT = _C.support || "support@fribel.se";
+const WEB_URL = _C.web || "https://ozzy-best.github.io/csn-koll/";
+const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
 // =================================================================================
 let CLOUD = !!(SUPABASE_URL && SUPABASE_ANON_KEY), sb = null;
 if (SUPABASE_URL) { const l = document.createElement("link"); l.rel = "preconnect"; l.href = SUPABASE_URL; document.head.append(l); }
@@ -122,19 +127,30 @@ const fullName = md => (md && (md.first_name || md.last_name)) ? [md.first_name,
 const clearCache = () => Object.keys(localStorage).filter(k => k.startsWith("klyra_cache_")).forEach(k => localStorage.removeItem(k));
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const kr = n => new Intl.NumberFormat("sv-SE", {style:"currency", currency:"SEK"}).format(n);
-const pc = n => n.toLocaleString("sv-SE", {maximumFractionDigits:1}) + " %";
+let LANG = localStorage.getItem("klyra_lang") === "en" ? "en" : "sv";
+const LOC = () => LANG === "en" ? "en-GB" : "sv-SE";
+const EN = {"% av timlönen": "% of hourly wage", "Adressen är kopierad": "Address copied", "Alla inkomster och fribelopp raderas permanent.": "All income and limits will be permanently deleted.", "Alla pass för arbetsgivaren tas också bort. Det går inte att ångra.": "All shifts for this employer will also be deleted. This cannot be undone.", "Allt raderat": "Everything deleted", "Ange din timlön under Mitt konto, Inställningar för att se hur många timmar det motsvarar.": "Enter your hourly wage under My account, Settings to see how many hours that equals.", "Ange ditt fribelopp": "Set your income limit", "Ange ditt nuvarande lösenord.": "Enter your current password.", "Ange en giltig ålder (16 år eller äldre).": "Enter a valid age (16 or older).", "Ange en timlön.": "Enter an hourly wage.", "Ange ett giltigt belopp.": "Enter a valid amount.", "Ange ett giltigt telefonnummer.": "Enter a valid phone number.", "Ange fribeloppet för perioden under Mitt konto, Inställningar.": "Set the income limit for this period under My account, Settings.", "Ange från- och tilltid.": "Enter a start and end time.", "Ange giltiga OB-tillägg.": "Enter valid OB supplements.", "Använt": "Used", "Appen summerar bruttolön efter utbetalningsdatum, alltså när pengarna betalades ut, inte när du jobbade. Kontrollera alltid hur CSN räknar för just dig.": "The app adds up gross pay by payment date, meaning when the money was paid out, not when you worked. Always check how CSN counts it for you.", "Arbetade timmar": "Hours worked", "Arbetsgivare": "Employer", "Arbetsgivare *": "Employer *", "Arbetsgivare och regler": "Employers and rules", "Avbryt": "Cancel", "Backup återställd": "Backup restored", "Beräknad bruttolön {0}": "Estimated gross pay {0}", "Beskrivning (valfri)": "Description (optional)", "Brutto per timme, för uppskattningen på Dashboard. Sparas på den här enheten.": "Gross per hour, used for the estimate on the Dashboard. Saved on this device.", "Bruttolön före skatt (kr) *": "Gross pay before tax (SEK) *", "Bruttolönen hittades inte, välj bland beloppen nedan eller skriv in den.": "Gross pay not found. Pick from the amounts below or enter it yourself.", "Byt lösenord": "Change password", "CSN Mina sidor och appen": "CSN My pages and app", "Dashboard": "Dashboard", "Data": "Data", "Datum": "Date", "Det går inte att ångra.": "This cannot be undone.", "Det nya lösenordet måste ha minst 8 tecken.": "The new password must be at least 8 characters.", "Dina uppgifter": "Your details", "Ditt konto och all din data raderas permanent. Det går inte att ångra.": "Your account and all your data will be permanently deleted. This cannot be undone.", "Du har nått fribeloppet. Mer inkomst överskrider gränsen.": "You have reached your income limit. More income will exceed it.", "Du har överskridit fribeloppet med {0}.": "You have exceeded your income limit by {0}.", "Du ligger under gränsen.": "You are under the limit.", "Du närmar dig gränsen ({0} använt).": "You are approaching the limit ({0} used).", "Dölj guiden": "Hide guide", "E-post": "Email", "Efternamn": "Last name", "Egen tid: välj dagar": "Custom time: pick days", "Eller logga in på CSN:s Mina sidor med BankID, Freja+ eller lösenord, eller i appen CSN Mina sidor, och öppna tjänsten som visar din inkomst och ditt fribelopp.": "Or log in to CSN's My pages with BankID, Freja+ or a password, or in the CSN My pages app, and open the service that shows your income and income limit.", "Enhet": "Unit", "Exportera CSV": "Export CSV", "Exportera backup": "Export backup", "Fel nuvarande lösenord.": "Wrong current password.", "Filtrera på månad": "Filter by month", "Fortsätt": "Continue", "Fribel version 1.0. Appen är ett fristående hjälpmedel och inte kopplad till CSN. Beräkningarna är vägledande, det är CSN:s beslut som gäller.": "Fribel version 1.0. The app is an independent tool and is not connected to CSN. Calculations are guidance only; CSN's decisions are what count.", "Fribelopp": "Income limit", "Fribelopp och varningsnivåer": "Income limit and warning levels", "Fribelopp {0} {1}": "Income limit {0} {1}", "Fribeloppet är gränsen för hur stor inkomst du får ha under ett kalenderhalvår innan dina studiemedel påverkas. Det är personligt och beror bland annat på hur många veckor du har studiemedel.": "The income limit (fribelopp) is how much income you may have during a calendar half-year before your student aid is affected. It is personal and depends partly on how many weeks you receive student aid.", "Från": "From", "Fyll i både förnamn och efternamn.": "Enter both first and last name.", "Fyll i dina uppgifter för att komma igång.": "Fill in your details to get started.", "Förbereder…": "Preparing…", "Förnamn": "First name", "Första nivån måste vara lägre än den andra (under 100).": "The first level must be lower than the second (under 100).", "Glömt lösenord?": "Forgot password?", "Grundlön": "Base pay", "Hantera konto": "Manage account", "Har du en fråga eller har du hittat ett fel? Mejla oss så svarar vi så snart vi kan.": "Have a question or found a bug? Email us and we'll reply as soon as we can.", "Har du högre inkomst än fribeloppet får du mindre bidrag och lån. Meddela CSN så fort du vet att din inkomst ändras.": "If your income is above the limit you get less grant and loan. Tell CSN as soon as you know your income changes.", "Har du redan ett konto? Logga in": "Already have an account? Log in", "Helg lör–sön hela dagen": "Weekend Sat–Sun all day", "Hitta ditt fribelopp": "Find your income limit", "Hittade inget tydligt.": "Found nothing clear.", "Hjälp": "Help", "Hjälp och vanliga frågor": "Help and FAQ", "Hur raderar jag mitt konto?": "How do I delete my account?", "I slutet av månaden": "At the end of the month", "Ifyllt: {0}.": "Filled in: {0}.", "Information och hjälp": "Information and help", "Inga tider valda än.": "No times selected yet.", "Ingen backup gjord än": "No backup made yet", "Inget utrymme kvar": "No room left", "Inklusive OB och semesterersättning. Uppskattning, kontrollera mot din lönespecifikation.": "Including OB and holiday pay. An estimate, check against your payslip.", "Inkomst per månad": "Income per month", "Inkomster": "Income", "Inloggad": "Logged in", "Inställningar": "Settings", "Integritetspolicy": "Privacy policy", "Ja, när du är inloggad syns samma data på alla dina enheter.": "Yes, when you are logged in the same data shows on all your devices.", "Jag godkänner": "I accept the", "Jan–jun": "Jan–Jun", "Jul–dec": "Jul–Dec", "jan–jun": "Jan–Jun", "jul–dec": "Jul–Dec", "Kategori (valfri)": "Category (optional)", "Kom igång": "Get started", "Kontakta oss": "Contact us", "Konto": "Account", "Kontot är raderat": "Account deleted", "Kontot är skapat. Bekräfta din e-post om du fått ett mejl och logga sedan in.": "Account created. Confirm your email if you received one, then log in.", "Kontrollera alltid uppgifterna.": "Always check the details.", "Kontrollera fälten.": "Check the fields.", "Kopiera adress": "Copy address", "Kunde inte dela filen": "Could not share the file", "Kvar": "Left", "Kväll mån–fre 18–22": "Evening Mon–Fri 18–22", "Kör filen setup-lon.sql en gång i Supabase (SQL Editor, New query, Run) och ladda om appen.": "Run the file setup-lon.sql once in Supabase (SQL Editor, New query, Run) and reload the app.", "Ligger en tid i både OB1 och OB2 räknas OB2.": "If a time falls in both OB1 and OB2, OB2 is used.", "Logga in": "Log in", "Logga ut": "Log out", "Lägg till": "Add", "Lägg till arbetsgivare": "Add employer", "Lägg till din första inkomst": "Add your first income", "Lägg till inkomst": "Add income", "Lägg till pass": "Add shift", "Lägg till som inkomst": "Add as income", "Lägg till tid": "Add time", "Läggs på varje timme": "Added to every hour", "Läser lönespecen… (första gången kan det ta en stund)": "Reading the payslip… (the first time can take a while)", "Läser…": "Reading…", "Lön": "Pay", "Lön {0}": "Pay {0}", "Lösenord": "Password", "Lösenord (minst 8 tecken)": "Password (at least 8 characters)", "Lösenordet är ändrat": "Password changed", "Med {0} i timlön motsvarar det ungefär {1} timmar totalt, {2} per månad.": "At {0} hourly wage that is about {1} hours in total, {2} per month.", "Meny": "Menu", "Minst 8 tecken.": "At least 8 characters.", "Mitt konto": "My account", "Månad": "Month", "Namn": "Name", "Natt varje dag 22–06": "Night every day 22–06", "Nuvarande lösenord": "Current password", "Ny arbetsgivare": "New employer", "Ny inkomst": "New income", "Nyckeltal": "Key figures", "Nytt lösenord": "New password", "Nytt lösenord (minst 8 tecken)": "New password (at least 8 characters)", "Nytt pass": "New shift", "Närmar sig": "Approaching", "OB1-tillägg": "OB1 supplement", "OB2-tillägg": "OB2 supplement", "varav OB1": "of which OB1", "varav OB2": "of which OB2", "Obetald rast (minuter)": "Unpaid break (minutes)", "Ogiltig backupfil": "Invalid backup file", "Om appen": "About the app", "Om fribelopp på csn.se": "About the income limit on csn.se", "Pass": "Shifts", "Per arbetsgivare": "Per employer", "Perioden slutar {0}": "Period ends {0}", "Procent": "Percent", "Procent av fribeloppet. Sparas på den här enheten.": "Percent of the income limit. Saved on this device.", "Radera": "Delete", "Radera all data (behåll kontot)": "Delete all data (keep the account)", "Radera all data": "Delete all data", "Radera all data?": "Delete all data?", "Radera kontot helt": "Delete the account completely", "Radera kontot helt?": "Delete the account completely?", "Redigera arbetsgivare": "Edit employer", "Redigera inkomst": "Edit income", "Redigera pass": "Edit shift", "Redovisade månadsinkomster kan du se hos Skatteverket: logga in på Mina sidor, välj Skatter och sedan Mina inkomstuppgifter.": "You can see reported monthly income at the Swedish Tax Agency: log in to My pages, choose Taxes and then My income details.", "Registrerat": "Registered", "Rensa": "Clear", "Räknas på lönen inklusive OB.": "Calculated on pay including OB.", "Saknar du lönespec?": "No payslip?", "Se hur mycket du kan tjäna innan fribeloppet tar slut.": "See how much you can earn before your income limit runs out.", "Semesterersättning": "Holiday pay", "Semesterersättning ({0} %), i slutet av månaden": "Holiday pay ({0}%), at the end of the month", "Semesterersättning ({0} %), på varje timme": "Holiday pay ({0}%), added to every hour", "Semesterersättning ska vara mellan 0 och 100 procent.": "Holiday pay must be between 0 and 100 percent.", "Skapa konto": "Create account", "Skatteverket": "Swedish Tax Agency", "Skriv ett namn.": "Enter a name.", "Skriv in beloppet för rätt halvår under Inställningar.": "Enter the amount for the right half-year under Settings.", "Skriv in din e-post först.": "Enter your email first.", "Skriv mejl": "Write email", "Slut": "End", "Snitt per inkomst": "Average per payment", "Spara": "Save", "Spara fribelopp": "Save income limit", "Spara nivåer": "Save levels", "Spara timlön": "Save hourly wage", "Spara ändring": "Save change", "Spara ändringar": "Save changes", "Sparat": "Saved", "Språk": "Language", "Stark varning": "Strong warning", "Start": "Start", "Statistik": "Statistics", "Stäng": "Close", "Summan av all bruttolön med utbetalningsdatum i perioden ({0}) delas med fribeloppet ({1}) = {2}. Kvar = fribelopp − summa. Det är utbetalningsdatum som räknas, inte när arbetet utfördes. Varning vid {3} %, stark varning vid {4} % och vid 100 %. Fribeloppet anger du själv under Inställningar; kontrollera alltid aktuellt belopp hos CSN. Appen är ett hjälpmedel, inte ett officiellt beslut.": "The sum of all gross pay with a payment date in the period ({0}) is divided by the income limit ({1}) = {2}. Left = income limit − sum. What counts is the payment date, not when the work was done. Warning at {3}%, strong warning at {4}% and at 100%. You set the income limit yourself under Settings; always check the current amount with CSN. The app is a tool, not an official decision.", "Support": "Support", "Support och kontakt": "Support and contact", "Synkas min data?": "Is my data synced?", "Så hittar du ditt fribelopp": "How to find your income limit", "Så räknas det": "How it is calculated", "Ta bort": "Delete", "Ta bort arbetsgivare": "Delete employer", "Ta bort arbetsgivaren?": "Delete the employer?", "Ta bort inkomsten?": "Delete the income?", "Ta bort passet?": "Delete the shift?", "Ta en bild, välj ett foto eller en PDF. Den läses i din enhet och sparas inte. Kontrollera uppgifterna innan du sparar.": "Take a photo, pick a picture or a PDF. It is read on your device and not saved. Check the details before you save.", "Tabellerna för lön saknas": "The pay tables are missing", "Telefon": "Phone", "Telefonnummer": "Phone number", "Tider som räknas som OB1": "Times counted as OB1", "Tider som räknas som OB2": "Times counted as OB2", "Till": "To", "Tillägg": "Supplement", "Timlön": "Hourly wage", "Timlön (kr per timme, brutto)": "Hourly wage (SEK per hour, gross)", "Titta i ditt beslut om studiemedel från CSN, där står beloppet.": "Look at your student aid decision from CSN, the amount is stated there.", "Totalt brutto": "Total gross", "Tryck på en stapel för att se inkomsten": "Tap a bar to see the income", "Två steg så är appen redo.": "Two steps and the app is ready.", "Under Mitt konto, tryck på din profil högst upp och välj Radera kontot helt.": "Under My account, tap your profile at the top and choose Delete the account completely.", "Uppgifterna är sparade": "Details saved", "Utbetalning": "Payout", "Utbetalningar": "Payments", "Utbetalningsdatum *": "Payment date *", "Utrymme framåt": "Room ahead", "Vad händer om jag går över?": "What happens if I go over?", "Vanliga frågor": "FAQ", "Varning: {0} använt. Endast {1} kvar.": "Warning: {0} used. Only {1} left.", "Varningsnivåer": "Warning levels", "Vilken inkomst räknas?": "Which income counts?", "Visa avläst text": "Show text read", "Välj minst en dag.": "Pick at least one day.", "arbetsgivare": "employer", "bruttolön": "gross pay", "utbetalningsdatum": "payment date", "hela dagen": "all day", "integritetspolicyn": "privacy policy", "kr per timme": "SEK per hour", "kvar att tjäna": "left to earn", "över gränsen": "over the limit", "{0} / tim": "{0} / h", "{0} arbetade ({1} OB1, {2} OB2) = {3} brutto": "{0} worked ({1} OB1, {2} OB2) = {3} gross", "{0} av {1} använt": "{0} of {1} used", "{0} inkomster läggs till i ditt konto.": "{0} payments will be added to your account.", "{0} månad kvar i perioden.": "{0} month left in the period.", "{0} månader kvar i perioden.": "{0} months left in the period.", "≈ {0} per månad": "≈ {0} per month", "Ändra": "Edit", "Ålder": "Age", "Återställ backup": "Restore backup", "Återställ backup?": "Restore backup?", "Öppna Inställningar": "Open Settings", "Öppnar csn.se": "Opens csn.se", "📄 Skanna eller ladda upp lönespec": "📄 Scan or upload payslip", "30 juni": "30 June", "31 december": "31 December", "t.ex. 126149": "e.g. 126149", "t.ex. 150": "e.g. 150", "Lokalt läge": "Local mode", "Lokalt läge: ingen koppling till molnet, så din sparade data visas inte här. Kontrollera att config.js finns och är ifylld.": "Local mode: not connected to the cloud, so your saved data is not shown here. Check that config.js exists and is filled in.", "Datan finns bara i den här webbläsaren och synkas inte.": "The data is only in this browser and is not synced.", "Du är offline. Visar sparad data.": "You are offline. Showing saved data.", "Fel e-post eller lösenord.": "Wrong email or password.", "E-postadressen används redan.": "That email address is already in use.", "Lösenordet är för svagt eller för kort.": "The password is too weak or too short.", "Vi har skickat en länk för nytt lösenord.": "We have sent a link for a new password.", "Något gick fel": "Something went wrong", "Kunde inte ladda läsmodulen (kräver internet)": "Could not load the reader (needs internet)", "Lägg till din första arbetsgivare": "Add your first employer", "Ange timlön, OB-tillägg och semesterersättning, så räknar appen ut din lön.": "Enter hourly wage, OB supplements and holiday pay and the app calculates your pay.", "Inga pass den här månaden. Tryck på plusknappen för att lägga till ett pass.": "No shifts this month. Tap the plus button to add one.", "Inga inkomster att visa": "No income to show", "Lägg till din första lön, eller skanna lönespecen.": "Add your first payment, or scan the payslip.", "Ingen data i perioden.": "No data in this period.", "Inga arbetsgivare än.": "No employers yet.", "Belopp som hittades, tryck för att välja": "Amounts found, tap to choose", "Datum som hittades, tryck för att välja": "Dates found, tap to choose", "Kunde inte ladda inloggningsmodulen. Kontrollera internetanslutningen och försök igen.": "Could not load the login module. Check your internet connection and try again.", "Skriv av:": "Copy:"};
+const PFX = [["Fel: ", "Error: "], ["Kunde inte radera: ", "Could not delete: "], ["Kunde inte kopiera. Skriv av: ", "Could not copy. Copy this: "]];
+const trText = x => { if (LANG !== "en") return x; const k = String(x).trim(); if (!k) return x; if (EN[k] !== undefined) return String(x).replace(k, EN[k]); for (const [a, b] of PFX) if (k.startsWith(a)) return String(x).replace(a, b); return x; };
+const tr = (sv, ...a) => { let o = LANG === "en" && EN[sv] !== undefined ? EN[sv] : sv; a.forEach((v, i) => { o = o.split("{" + i + "}").join(v); }); return o; };
+const trHTML = h => LANG !== "en" ? h : h.replace(/>([^<>]+)</g, (m, x) => ">" + trText(x) + "<").replace(/\b(placeholder|aria-label|title)="([^"]*)"/g, (m, a, v) => a + '="' + trText(v) + '"');
+const kr = n => new Intl.NumberFormat(LOC(), {style:"currency", currency:"SEK"}).format(n);
+const pc = n => n.toLocaleString(LOC(), {maximumFractionDigits:1}) + (LANG === "en" ? "%" : " %");
 const cents = v => Math.round(Number(v) * 100);
-const MON = ["jan","feb","mar","apr","maj","jun","jul","aug","sep","okt","nov","dec"];
+const MON = [], DAYS = [];
+function applyLang() { MON.splice(0, 12, ...(LANG === "en" ? ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"] : ["jan","feb","mar","apr","maj","jun","jul","aug","sep","okt","nov","dec"])); DAYS.splice(0, 7, ...(LANG === "en" ? ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"] : ["Sön","Mån","Tis","Ons","Tors","Fre","Lör"])); document.documentElement.lang = LANG; const mb = document.getElementById("mb"); if (mb) mb.setAttribute("aria-label", LANG === "en" ? "Menu" : "Meny"); }
+function setLang(l) { LANG = l; localStorage.setItem("klyra_lang", l); applyLang(); render(); }
+applyLang();
 const now = new Date();
-const S = {items:[], limits:{}, year:now.getFullYear(), half:now.getMonth() < 6 ? 1 : 2, view:"dash", sub:"", sel:-1, sheet:false, menu:false, edit:null, fm:"", user:null};
+const S = {items:[], limits:{}, year:now.getFullYear(), half:now.getMonth() < 6 ? 1 : 2, view:"dash", sub:"", emps:[], shifts:[], payOk:true, payM:now.getFullYear() + "-" + String(now.getMonth() + 1).padStart(2, "0"), ps:false, pm:"", draft:null, pre:null, sel:-1, sheet:false, menu:false, edit:null, fm:"", user:null};
 let WAGE = Number(localStorage.getItem("klyra_wage")) || 0;
 let T = JSON.parse(localStorage.getItem("csn_t") || '{"w1":70,"w2":85}');
 const halfOf = d => Number(d.slice(5,7)) <= 6 ? 1 : 2;
-const toast = m => { const t = document.createElement("div"); t.className = "toast"; t.textContent = m; document.body.append(t); setTimeout(() => t.remove(), 2500); };
+const toast = m => { const t = document.createElement("div"); t.className = "toast"; t.textContent = trText(m); document.body.append(t); setTimeout(() => t.remove(), 2500); };
 
 // ---------- Datalager: moln (Supabase) eller lokalt (localStorage) ----------
 const lget = k => JSON.parse(localStorage.getItem(k) || (k === "csn_items" ? "[]" : "{}"));
+const larr = k => JSON.parse(localStorage.getItem(k) || "[]");
 const lset = (k, v) => localStorage.setItem(k, JSON.stringify(v));
 const DB = {
   async load() {
@@ -142,8 +158,9 @@ const DB = {
       const [a, b] = await Promise.all([sb.from("incomes").select("*").order("paid_date", {ascending:false}), sb.from("limits").select("*")]);
       if (a.error) throw a.error; if (b.error) throw b.error;
       S.items = a.data; S.limits = {}; b.data.forEach(l => S.limits[l.year + "-" + l.half] = Number(l.amount));
-      if (S.user) try { localStorage.setItem("klyra_cache_" + S.user.id, JSON.stringify({items: S.items, limits: S.limits})); } catch (e) {}
-    } else { S.items = lget("csn_items"); S.limits = lget("csn_limits"); }
+      try { const [pe, ps] = await Promise.all([sb.from("pay_employers").select("*").order("created_at"), sb.from("pay_shifts").select("*")]); if (pe.error || ps.error) throw 0; S.emps = pe.data; S.shifts = ps.data; S.payOk = true; } catch (x) { S.emps = []; S.shifts = []; S.payOk = false; }
+      if (S.user) try { localStorage.setItem("klyra_cache_" + S.user.id, JSON.stringify({items: S.items, limits: S.limits, emps: S.emps, shifts: S.shifts})); } catch (e) {}
+    } else { S.items = lget("csn_items"); S.limits = lget("csn_limits"); S.emps = larr("csn_pay_emps"); S.shifts = larr("csn_pay_shifts"); S.payOk = true; }
   },
   async save(it) {
     if (CLOUD) { const r = it.id ? await sb.from("incomes").update(it).eq("id", it.id) : await sb.from("incomes").insert(it); if (r.error) throw r.error; }
@@ -157,9 +174,13 @@ const DB = {
     if (CLOUD) { const r = await sb.from("limits").upsert({year:y, half:h, amount:a}, {onConflict:"user_id,year,half"}); if (r.error) throw r.error; }
     else { const l = lget("csn_limits"); l[y + "-" + h] = a; lset("csn_limits", l); }
   },
+  async saveEmp(e) { if (CLOUD) { const r = e.id ? await sb.from("pay_employers").update(e).eq("id", e.id) : await sb.from("pay_employers").insert(e); if (r.error) throw r.error; } else { const l = larr("csn_pay_emps"); if (e.id) Object.assign(l.find(x => x.id === e.id), e); else l.push({...e, id: crypto.randomUUID()}); lset("csn_pay_emps", l); } },
+  async delEmp(id) { if (CLOUD) { const r = await sb.from("pay_employers").delete().eq("id", id); if (r.error) throw r.error; } else { lset("csn_pay_emps", larr("csn_pay_emps").filter(x => x.id !== id)); lset("csn_pay_shifts", larr("csn_pay_shifts").filter(x => x.employer_id !== id)); } },
+  async saveShift(x) { if (CLOUD) { const r = x.id ? await sb.from("pay_shifts").update(x).eq("id", x.id) : await sb.from("pay_shifts").insert(x); if (r.error) throw r.error; } else { const l = larr("csn_pay_shifts"); if (x.id) Object.assign(l.find(y => y.id === x.id), x); else l.push({...x, id: crypto.randomUUID()}); lset("csn_pay_shifts", l); } },
+  async delShift(id) { if (CLOUD) { const r = await sb.from("pay_shifts").delete().eq("id", id); if (r.error) throw r.error; } else lset("csn_pay_shifts", larr("csn_pay_shifts").filter(x => x.id !== id)); },
   async wipe() {
-    if (CLOUD) { for (const t of ["incomes","limits"]) { const r = await sb.from(t).delete().not("user_id","is",null); if (r.error) throw r.error; } }
-    else { localStorage.removeItem("csn_items"); localStorage.removeItem("csn_limits"); }
+    if (CLOUD) { for (const t of ["pay_shifts","pay_employers","incomes","limits"]) { const r = await sb.from(t).delete().not("user_id","is",null); if (r.error && !t.startsWith("pay_")) throw r.error; } }
+    else { ["csn_items","csn_limits","csn_pay_emps","csn_pay_shifts"].forEach(k => localStorage.removeItem(k)); }
   }
 };
 async function refresh() { try { await DB.load(); render(); } catch (e) { toast(navigator.onLine ? "Fel: " + e.message : "Du är offline. Visar sparad data."); render(); } }
@@ -174,17 +195,17 @@ function calc() {
   return {inP, sum, lim, used, rest: Math.max(0, lim - sum), over: Math.max(0, sum - lim), state};
 }
 function warning(c) {
-  if (c.state === "none") return ["a-wa", "Ange fribeloppet för perioden under Mitt konto, Inställningar."];
-  if (c.used > 100) return ["a-er", `Du har överskridit fribeloppet med ${kr(c.over)}.`];
-  if (c.used >= 100) return ["a-er", "Du har nått fribeloppet. Mer inkomst överskrider gränsen."];
-  if (c.used >= T.w2) return ["a-er", `Varning: ${pc(c.used)} använt. Endast ${kr(c.rest)} kvar.`];
-  if (c.used >= T.w1) return ["a-wa", `Du närmar dig gränsen (${pc(c.used)} använt).`];
-  return ["a-ok", "Du ligger under gränsen."];
+  if (c.state === "none") return ["a-wa", tr("Ange fribeloppet för perioden under Mitt konto, Inställningar.")];
+  if (c.used > 100) return ["a-er", tr("Du har överskridit fribeloppet med {0}.", kr(c.over))];
+  if (c.used >= 100) return ["a-er", tr("Du har nått fribeloppet. Mer inkomst överskrider gränsen.")];
+  if (c.used >= T.w2) return ["a-er", tr("Varning: {0} använt. Endast {1} kvar.", pc(c.used), kr(c.rest))];
+  if (c.used >= T.w1) return ["a-wa", tr("Du närmar dig gränsen ({0} använt).", pc(c.used))];
+  return ["a-ok", tr("Du ligger under gränsen.")];
 }
 const COL = {ok:"var(--ok)", wa:"var(--wa)", er:"var(--er)", none:"var(--mu)"};
 
 // ---------- Vyer ----------
-const kr0 = n => new Intl.NumberFormat("sv-SE", {style:"currency", currency:"SEK", maximumFractionDigits:0}).format(n);
+const kr0 = n => new Intl.NumberFormat(LOC(), {style:"currency", currency:"SEK", maximumFractionDigits:0}).format(n);
 function picker() {
   const ys = []; for (let y = now.getFullYear() + 1; y >= now.getFullYear() - 5; y--) ys.push(y);
   return `<div class="seg"><select id="py">${ys.map(y => `<option ${y === S.year ? "selected" : ""}>${y}</option>`).join("")}</select><button class="${S.half === 1 ? "on" : ""}" data-h="1">Jan–jun</button><button class="${S.half === 2 ? "on" : ""}" data-h="2">Jul–dec</button></div>`;
@@ -194,7 +215,7 @@ function tip(c) {
   const ml = monthsLeft(); if (!(c.lim > 0) || ml === 0) return "";
   if (c.rest <= 0) return '<div class="card"><small class="n">Utrymme framåt</small><div class="big2">Inget utrymme kvar</div></div>';
   const pm = c.rest / ml;
-  return `<div class="card"><small class="n">Utrymme framåt</small><div class="big2">≈ ${kr0(pm)} per månad</div><small class="n">${ml} ${ml === 1 ? "månad" : "månader"} kvar i perioden. ${WAGE > 0 ? `Med ${kr0(WAGE)} i timlön motsvarar det ungefär ${Math.floor(c.rest / WAGE)} timmar totalt, ${Math.floor(pm / WAGE)} per månad.` : "Ange din timlön under Mitt konto, Inställningar för att se hur många timmar det motsvarar."}</small></div>`;
+  return `<div class="card"><small class="n">Utrymme framåt</small><div class="big2">${tr("≈ {0} per månad", kr0(pm))}</div><small class="n">${tr(ml === 1 ? "{0} månad kvar i perioden." : "{0} månader kvar i perioden.", ml)} ${WAGE > 0 ? tr("Med {0} i timlön motsvarar det ungefär {1} timmar totalt, {2} per månad.", kr0(WAGE), Math.floor(c.rest / WAGE), Math.floor(pm / WAGE)) : tr("Ange din timlön under Mitt konto, Inställningar för att se hur många timmar det motsvarar.")}</small></div>`;
 }
 function onb(c) {
   if (localStorage.getItem("klyra_onb") || (c.lim > 0 && S.items.length)) return "";
@@ -206,11 +227,11 @@ function vDash() {
   return `<h1>Dashboard</h1>${CLOUD ? "" : '<div class="alert a-wa">Lokalt läge: ingen koppling till molnet, så din sparade data visas inte här. Kontrollera att config.js finns och är ifylld.</div>'}${picker()}<div class="alert ${ac}">${esc(at)}</div>
   ${onb(c)}<div class="card gauge"><svg viewBox="0 0 220 125"><path class="trk" d="M20 110A90 90 0 0 1 200 110" pathLength="100"/><path id="gp" data-p="${p}" d="M20 110A90 90 0 0 1 200 110" pathLength="100" style="stroke:${COL[c.state]};stroke-dasharray:0 100"/></svg>
   <div class="gc"><small>${c.over ? "över gränsen" : "kvar att tjäna"}</small><b style="color:${COL[c.state]}">${kr0(c.over || c.rest)}</b></div>
-  <div class="gs">${pc(c.used)} av ${kr0(c.lim)} använt</div><small class="n">Perioden slutar ${end}</small></div>
+  <div class="gs">${tr("{0} av {1} använt", pc(c.used), kr0(c.lim))}</div><small class="n">${tr("Perioden slutar {0}", tr(end))}</small></div>
   <div class="card tri"><div><small>Registrerat</small><b>${kr0(c.sum)}</b></div><div><small>Fribelopp</small><b>${kr0(c.lim)}</b></div><div><small>Utbetalningar</small><b>${c.inP.length}</b></div></div>
   ${tip(c)}
   <button class="cta" data-go="inc">Lägg till inkomst</button>
-  <details class="card"><summary>Så räknas det</summary><small class="n">Summan av all bruttolön med utbetalningsdatum i perioden (${kr(c.sum)}) delas med fribeloppet (${kr(c.lim)}) = ${pc(c.used)}. Kvar = fribelopp − summa. Det är utbetalningsdatum som räknas, inte när arbetet utfördes. Varning vid ${T.w1} %, stark varning vid ${T.w2} % och vid 100 %. Fribeloppet anger du själv under Inställningar; kontrollera alltid aktuellt belopp hos CSN. Appen är ett hjälpmedel, inte ett officiellt beslut.</small></details>`;
+  <details class="card"><summary>Så räknas det</summary><small class="n">${tr("Summan av all bruttolön med utbetalningsdatum i perioden ({0}) delas med fribeloppet ({1}) = {2}. Kvar = fribelopp − summa. Det är utbetalningsdatum som räknas, inte när arbetet utfördes. Varning vid {3} %, stark varning vid {4} % och vid 100 %. Fribeloppet anger du själv under Inställningar; kontrollera alltid aktuellt belopp hos CSN. Appen är ett hjälpmedel, inte ett officiellt beslut.", kr(c.sum), kr(c.lim), pc(c.used), T.w1, T.w2)}</small></details>`;
 }
 const IC = {e:'<svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>', d:'<svg viewBox="0 0 24 24"><path d="M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13"/></svg>'};
 function vInc() {
@@ -225,11 +246,11 @@ function vInc() {
   <button class="fab" id="add" aria-label="Lägg till inkomst">+</button>
   <div class="bdp ${open}" id="bdp"></div><div class="sheet ${open}"><div class="grab"></div><h2>${e ? "Redigera inkomst" : "Ny inkomst"}</h2>
   <button type="button" class="scan" id="up">📄 Skanna eller ladda upp lönespec</button><input id="fup" type="file" accept="image/*,application/pdf" hidden><small class="n" id="scst">Ta en bild, välj ett foto eller en PDF. Den läses i din enhet och sparas inte. Kontrollera uppgifterna innan du sparar.</small><div id="cand"></div><details><summary class="n" style="margin-top:8px">Visa avläst text</summary><pre id="raw" style="white-space:pre-wrap;font-size:.75rem;max-height:200px;overflow:auto"></pre></details>
-  <form id="f"><label>Arbetsgivare *</label><input id="fe" required maxlength="80" autocomplete="off" value="${esc(e?.employer)}"><div class="chips" id="sg"></div>
-  <label>Bruttolön före skatt (kr) *</label><input id="fa" required type="number" min="0.01" step="0.01" inputmode="decimal" value="${e ? e.amount : ""}">
-  <label>Utbetalningsdatum *</label><input id="fd" required type="date" value="${e ? e.paid_date : new Date().toISOString().slice(0, 10)}">
+  <form id="f"><label>Arbetsgivare *</label><input id="fe" required maxlength="80" autocomplete="off" value="${esc(e ? e.employer : S.pre?.employer)}"><div class="chips" id="sg"></div>
+  <label>Bruttolön före skatt (kr) *</label><input id="fa" required type="number" min="0.01" step="0.01" inputmode="decimal" value="${e ? e.amount : (S.pre ? S.pre.amount : "")}">
+  <label>Utbetalningsdatum *</label><input id="fd" required type="date" value="${e ? e.paid_date : (S.pre?.paid_date || new Date().toISOString().slice(0, 10))}">
   <label>Kategori (valfri)</label><input id="fc" maxlength="40" value="${esc(e?.category)}">
-  <label>Beskrivning (valfri)</label><input id="fx" maxlength="200" value="${esc(e?.description)}">
+  <label>Beskrivning (valfri)</label><input id="fx" maxlength="200" value="${esc(e ? e.description : S.pre?.description)}">
   <div class="row"><button type="submit">${e ? "Spara ändring" : "Lägg till"}</button><button type="button" class="sec" id="fcancel">Avbryt</button></div></form></div>`;
 }
 function vStat() {
@@ -242,16 +263,21 @@ function vStat() {
 }
 function contact() {
   const d = document.createElement("div"); d.className = "dlg-bd";
-  d.innerHTML = `<div class="dlg" role="dialog" aria-modal="true"><h3>Support och kontakt</h3><p>Har du en fråga eller har du hittat ett fel? Mejla oss så svarar vi så snart vi kan.</p><div class="read" style="margin:14px 0 4px;font-weight:700;overflow-wrap:anywhere">${esc(SUPPORT)}</div><div class="row"><button class="sec" id="cc">Kopiera adress</button><button id="cm">Skriv mejl</button></div><div class="row"><button class="sec" id="cx">Stäng</button></div></div>`;
+  d.innerHTML = trHTML(`<div class="dlg" role="dialog" aria-modal="true"><h3>Support och kontakt</h3><p>Har du en fråga eller har du hittat ett fel? Mejla oss så svarar vi så snart vi kan.</p><div class="read" style="margin:14px 0 4px;font-weight:700;overflow-wrap:anywhere">${esc(SUPPORT)}</div><div class="row"><button class="sec" id="cc">Kopiera adress</button><button id="cm">Skriv mejl</button></div><div class="row"><button class="sec" id="cx">Stäng</button></div></div>`);
   document.body.append(d);
   $("#cx").onclick = () => d.remove(); d.onclick = e => { if (e.target === d) d.remove(); };
   $("#cm").onclick = () => { location.href = "mailto:" + SUPPORT + "?subject=" + encodeURIComponent("Fribel support"); };
   $("#cc").onclick = async () => { try { await navigator.clipboard.writeText(SUPPORT); toast("Adressen är kopierad"); } catch (e) { toast("Kunde inte kopiera. Skriv av: " + SUPPORT); } };
 }
+function pickLang() {
+  const d = document.createElement("div"); d.className = "dlg-bd";
+  d.innerHTML = `<div class="dlg"><h3>${LANG === "en" ? "Language" : "Språk"}</h3><div class="row"><button class="${LANG === "sv" ? "" : "sec"}" data-l="sv">Svenska</button><button class="${LANG === "en" ? "" : "sec"}" data-l="en">English</button></div></div>`;
+  document.body.append(d); d.onclick = e => { const l = e.target.dataset && e.target.dataset.l; if (l) setLang(l); if (l || e.target === d) d.remove(); };
+}
 function ask({title, text, ok = "Fortsätt", danger = false, word = ""}) {
   return new Promise(res => {
     const d = document.createElement("div"); d.className = "dlg-bd";
-    d.innerHTML = `<div class="dlg" role="dialog" aria-modal="true"><h3>${esc(title)}</h3><p>${esc(text || "")}</p>${word ? `<label>Skriv ${esc(word)} för att bekräfta</label><input id="dw" autocomplete="off" autocapitalize="characters">` : ""}<div class="row"><button class="sec" id="dn">Avbryt</button><button class="${danger ? "dng" : ""}" id="dy" ${word ? "disabled" : ""}>${esc(ok)}</button></div></div>`;
+    d.innerHTML = trHTML(`<div class="dlg" role="dialog" aria-modal="true"><h3>${esc(title)}</h3><p>${esc(text || "")}</p>${word ? `<label>Skriv ${esc(word)} för att bekräfta</label><input id="dw" autocomplete="off" autocapitalize="characters">` : ""}<div class="row"><button class="sec" id="dn">Avbryt</button><button class="${danger ? "dng" : ""}" id="dy" ${word ? "disabled" : ""}>${esc(ok)}</button></div></div>`);
     document.body.append(d);
     const done = v => { d.remove(); res(v); };
     $("#dn").onclick = () => done(false); d.onclick = e => { if (e.target === d) done(false); }; $("#dy").onclick = () => done(true);
@@ -283,6 +309,7 @@ const ICO = {
   shield:'<svg viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/></svg>',
   link:'<svg viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5H5V6h5"/></svg>',
   trash:'<svg viewBox="0 0 24 24"><path d="M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13"/></svg>',
+  globe:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.6 3.8 5.6 3.8 9S14.600 18.400 12 21M12 3C9.400 5.600 8.200 8.600 8.200 12S9.400 18.400 12 21"/></svg>',
   back:'<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>'};
 const ar = (id, ic, t, sub, o = {}) => { const tag = o.href ? "a" : "button", at = o.href ? `href="${o.href}" target="_blank" rel="noopener"` : `type="button" id="${id}"`; return `<${tag} ${at} class="ar ${o.d ? "d" : ""}">${ICO[ic]}<span class="t">${t}${sub ? `<small>${sub}</small>` : ""}</span><i>${o.href ? "↗" : "›"}</i></${tag}>`; };
 function vSet() {
@@ -290,7 +317,7 @@ function vSet() {
   const nm = fullName(S.user?.user_metadata);
   return `<h1>Mitt konto</h1><input id="rf" type="file" accept=".json" hidden>
   <div class="card grp">${CLOUD ? ar("mng", "user", esc(nm) || "Min profil", "Hantera konto") : `<div class="ar" style="cursor:default">${ICO.user}<span class="t">Lokalt läge<small>Datan finns bara i den här webbläsaren och synkas inte.</small></span></div>`}</div>
-  <div class="card grp">${ar("tosett", "gear", "Inställningar", "Fribelopp och varningsnivåer")}</div>
+  <div class="card grp">${ar("tosett", "gear", "Inställningar", "Fribelopp och varningsnivåer")}${ar("lang", "globe", "Språk", LANG === "en" ? "English" : "Svenska")}</div>
   <div class="sh">Data</div>
   <div class="card grp">${ar("ecsv", "down", "Exportera CSV")}${ar("ebk", "file", "Exportera backup", localStorage.getItem("klyra_backup") ? "Senast: " + localStorage.getItem("klyra_backup") : "Ingen backup gjord än")}${ar("rbk", "up", "Återställ backup")}${CLOUD ? "" : ar("wipe", "trash", "Radera all data", "", {d: 1})}</div>
   <div class="sh">Information och hjälp</div>
@@ -299,7 +326,7 @@ function vSet() {
   ${CLOUD && S.manage ? manageSheet() : ""}`;
 }
 function vSettings() {
-  return `<h1>Inställningar</h1><button class="back" id="bk">${ICO.back}Mitt konto</button>${picker()}<div class="card"><h2>Fribelopp ${S.half === 1 ? "jan–jun" : "jul–dec"} ${S.year}</h2>
+  return `<h1>Inställningar</h1><button class="back" id="bk">${ICO.back}Mitt konto</button>${picker()}<div class="card"><h2>${tr("Fribelopp {0} {1}", tr(S.half === 1 ? "jan–jun" : "jul–dec"), S.year)}</h2>
   <input id="sl" type="number" min="0" step="0.01" inputmode="decimal" value="${S.limits[S.year + "-" + S.half] ?? ""}" placeholder="t.ex. 126149"><div class="row"><button id="sls">Spara fribelopp</button></div></div>
   <div class="card"><h2>Varningsnivåer</h2><small class="n">Procent av fribeloppet. Sparas på den här enheten.</small><div class="two"><div><label>Närmar sig</label><input id="t1" type="number" min="1" max="99" value="${T.w1}"></div><div><label>Stark varning</label><input id="t2" type="number" min="1" max="99" value="${T.w2}"></div></div><div class="row"><button id="tsv" class="sec">Spara nivåer</button></div></div>
   <div class="card"><h2>Timlön</h2><small class="n">Brutto per timme, för uppskattningen på Dashboard. Sparas på den här enheten.</small><input id="wg" type="number" min="0" step="0.01" inputmode="decimal" value="${WAGE || ""}" placeholder="t.ex. 150"><div class="row"><button id="wgs" class="sec">Spara timlön</button></div></div>`;
@@ -314,10 +341,153 @@ function vAuth() {
   ${up ? '<label style="display:flex;gap:10px;align-items:flex-start;font-size:.9rem;color:var(--tx)"><input id="ac" type="checkbox" required style="width:22px;min-height:22px;-webkit-appearance:checkbox;appearance:auto;margin-top:2px;flex:none"><span>Jag godkänner <a href="integritet.html" target="_blank">integritetspolicyn</a>.</span></label>' : ""}
   <div class="row"><button type="submit">${up ? "Skapa konto" : "Logga in"}</button></div></form>
   <div class="row"><button type="button" class="sec" id="sw">${up ? "Har du redan ett konto? Logga in" : "Skapa konto"}</button></div>
-  ${up ? "" : '<div class="row"><button type="button" class="sec" id="fp">Glömt lösenord?</button></div>'}</div>`;
+  ${up ? "" : '<div class="row"><button type="button" class="sec" id="fp">Glömt lösenord?</button></div>'}<div class="row"><button type="button" class="sec" id="lg2">${LANG === "en" ? "Svenska" : "English"}</button></div></div>`;
 }
 const sbErr = m => /invalid login/i.test(m) ? "Fel e-post eller lösenord." : /already registered/i.test(m) ? "E-postadressen används redan." : /password/i.test(m) && /least|short|weak/i.test(m) ? "Lösenordet är för svagt eller för kort." : m;
 const profileLines = md => md ? [["Namn", md.full_name], ["Ålder", md.age], ["Telefon", md.phone]].filter(x => x[1]).map(x => `<br>${x[0]}: ${esc(x[1])}`).join("") : "";
+// ---------- Lön ----------
+const hm = x => { const [h, m] = String(x).split(":").map(Number); return (h || 0) * 60 + (m || 0); };
+const dowOf = d => new Date(d + "T12:00:00").getDay();
+function winHit(w, d, m) {
+  const f = hm(w.from), to = hm(w.to), prev = (d + 6) % 7;
+  if (f === to) return w.days.includes(d);
+  if (f < to) return w.days.includes(d) && m >= f && m < to;
+  return (w.days.includes(d) && m >= f) || (w.days.includes(prev) && m < to);
+}
+function shiftMin(sh, e) {
+  let st = hm(sh.start_time), en = hm(sh.end_time); if (en <= st) en += 1440;
+  const base = dowOf(sh.work_date); let b = 0, o1 = 0, o2 = 0;
+  for (let t = st; t < en; t++) {
+    const d = (base + Math.floor(t / 1440)) % 7, m = t % 1440;
+    if ((e.ob2_rules || []).some(w => winHit(w, d, m))) o2++; else if ((e.ob1_rules || []).some(w => winHit(w, d, m))) o1++; else b++;
+  }
+  let br = Math.min(Number(sh.break_min) || 0, b + o1 + o2);
+  const t0 = Math.min(br, b); b -= t0; br -= t0; const t1 = Math.min(br, o1); o1 -= t1; br -= t1; o2 -= Math.min(br, o2);
+  return {b, o1, o2};
+}
+function shiftPay(sh, e) {
+  const {b, o1, o2} = shiftMin(sh, e), h = (b + o1 + o2) / 60, w = Number(e.wage) || 0;
+  const sup = (v, ty) => ty === "pct" ? w * (Number(v) || 0) / 100 : (Number(v) || 0);
+  const base = w * h, s1 = sup(e.ob1_val, e.ob1_type) * o1 / 60, s2 = sup(e.ob2_val, e.ob2_type) * o2 / 60;
+  return {b, o1, o2, h, base, s1, s2, gross: base + s1 + s2};
+}
+function monthSum(month) {
+  return S.emps.map(e => {
+    const sh = S.shifts.filter(x => x.employer_id === e.id && x.work_date.startsWith(month)), r = {e, n: sh.length, b: 0, o1: 0, o2: 0, base: 0, s1: 0, s2: 0, gross: 0};
+    sh.forEach(x => { const p = shiftPay(x, e); for (const k of ["b", "o1", "o2", "base", "s1", "s2", "gross"]) r[k] += p[k]; });
+    r.vac = r.gross * (Number(e.vac_pct) || 0) / 100; r.total = r.gross + r.vac; return r;
+  }).filter(r => r.n);
+}
+const fh = min => (min / 60).toLocaleString(LOC(), {maximumFractionDigits: 2}) + " h";
+const ORDER = [1, 2, 3, 4, 5, 6, 0];
+function daysTxt(days) {
+  const on = ORDER.map(d => days.includes(d)), out = [];
+  for (let i = 0; i < 7;) { if (!on[i]) { i++; continue; } let j = i; while (j + 1 < 7 && on[j + 1]) j++; out.push(j - i >= 2 ? DAYS[ORDER[i]] + "–" + DAYS[ORDER[j]] : ORDER.slice(i, j + 1).map(d => DAYS[d]).join(", ")); i = j + 1; }
+  return out.join(", ") || "–";
+}
+const winTxt = w => daysTxt(w.days) + " " + (w.from === w.to ? tr("hela dagen") : w.from + "–" + w.to);
+const PRES = [
+  {n: "Kväll mån–fre 18–22", w: {days: [1, 2, 3, 4, 5], from: "18:00", to: "22:00"}},
+  {n: "Natt varje dag 22–06", w: {days: [0, 1, 2, 3, 4, 5, 6], from: "22:00", to: "06:00"}},
+  {n: "Helg lör–sön hela dagen", w: {days: [6, 0], from: "00:00", to: "00:00"}}];
+const newDraft = () => ({name: "", wage: "", ob1_val: "", ob1_type: "kr", ob1_rules: [], ob2_val: "", ob2_type: "kr", ob2_rules: [], vac_pct: 12, vac_mode: "perhour"});
+function vPay() {
+  if (!S.payOk) return '<h1>Lön</h1><div class="card"><b>Tabellerna för lön saknas</b><small class="n" style="display:block;margin-top:6px">Kör filen setup-lon.sql en gång i Supabase (SQL Editor, New query, Run) och ladda om appen.</small></div>';
+  const rows = monthSum(S.payM), tot = rows.reduce((a, r) => a + r.total, 0), [y, mo] = S.payM.split("-"), ml = MON[+mo - 1] + " " + y;
+  const shifts = S.shifts.filter(x => x.work_date.startsWith(S.payM)).sort((a, b) => (b.work_date + b.start_time).localeCompare(a.work_date + a.start_time));
+  const emp = id => S.emps.find(e => e.id === id);
+  const line = (l, v, b) => `<div class="item"><span>${l}</span>${b ? `<b>${v}</b>` : `<span>${v}</span>`}</div>`;
+  const card = r => `<div class="card"><h2>${esc(r.e.name)}</h2>${line("Arbetade timmar", fh(r.b + r.o1 + r.o2))}${r.o1 ? line("varav OB1", fh(r.o1)) : ""}${r.o2 ? line("varav OB2", fh(r.o2)) : ""}${line("Grundlön", kr(r.base))}${r.o1 ? line("OB1-tillägg", kr(r.s1)) : ""}${r.o2 ? line("OB2-tillägg", kr(r.s2)) : ""}${r.vac ? line(tr(r.e.vac_mode === "monthend" ? "Semesterersättning ({0} %), i slutet av månaden" : "Semesterersättning ({0} %), på varje timme", Number(r.e.vac_pct)), kr(r.vac)) : ""}${line("Totalt brutto", kr(r.total), 1)}<button class="sec" data-pi="${r.e.id}" style="width:100%;margin-top:10px">Lägg till som inkomst</button></div>`;
+  const row = x => { const e = emp(x.employer_id), p = e ? shiftPay(x, e) : null; return `<div class="r2"><div class="av">${esc((e ? e.name : "?").charAt(0).toUpperCase())}</div><div class="m"><b>${x.work_date.slice(8)} ${MON[+x.work_date.slice(5, 7) - 1]} ${x.start_time}–${x.end_time}</b><small>${esc(e ? e.name : "")}${p ? " – " + fh(p.b + p.o1 + p.o2) : ""}</small></div><span class="a">${p ? kr0(p.gross) : ""}</span><button class="ic" data-se="${x.id}" aria-label="Ändra">${IC.e}</button><button class="ic" data-sd="${x.id}" aria-label="Ta bort">${IC.d}</button></div>`; };
+  return `<h1>Lön</h1><div class="row" style="margin:0 0 12px"><input type="month" id="pm" value="${S.payM}" style="flex:3" aria-label="Månad"><button class="sec" id="pmg" style="flex:2">Arbetsgivare och regler</button></div>
+  ${S.emps.length ? `<div class="card"><small class="n">${tr("Beräknad bruttolön {0}", ml)}</small><div class="big2" style="font-size:1.9rem">${kr(tot)}</div><small class="n">${tr("Inklusive OB och semesterersättning. Uppskattning, kontrollera mot din lönespecifikation.")}</small></div>` : '<div class="card empty"><b>Lägg till din första arbetsgivare</b><small class="n">Ange timlön, OB-tillägg och semesterersättning, så räknar appen ut din lön.</small><div class="row"><button id="pe0">Lägg till arbetsgivare</button></div></div>'}
+  ${rows.map(card).join("")}
+  ${shifts.length ? `<div class="mh"><span>Pass</span><span>${shifts.length}</span></div><div class="card list">${shifts.map(row).join("")}</div>` : (S.emps.length ? '<div class="card empty"><small class="n">Inga pass den här månaden. Tryck på plusknappen för att lägga till ett pass.</small></div>' : "")}
+  ${S.emps.length ? '<button class="fab" id="pad" aria-label="Lägg till pass">+</button>' : ""}
+  ${S.ps ? shiftSheet() : ""}${S.pm ? empSheet() : ""}`;
+}
+function shiftSheet() {
+  const x = S.ps !== "new" ? S.shifts.find(z => z.id === S.ps) : null, eid = x ? x.employer_id : (S.lastEmp || (S.emps[0] && S.emps[0].id));
+  return `<div class="bdp open" id="bdp"></div><div class="sheet open"><div class="grab"></div><h2>${x ? "Redigera pass" : "Nytt pass"}</h2>
+  <form id="shf"><label>Arbetsgivare</label><select id="sh-e">${S.emps.map(e => `<option value="${e.id}" ${e.id === eid ? "selected" : ""}>${esc(e.name)}</option>`).join("")}</select>
+  <label>Datum</label><input id="sh-d" type="date" required value="${x ? x.work_date : new Date().toISOString().slice(0, 10)}">
+  <div class="two"><div><label>Start</label><input id="sh-s" type="time" required value="${x ? x.start_time : "08:00"}"></div><div><label>Slut</label><input id="sh-n" type="time" required value="${x ? x.end_time : "16:00"}"></div></div>
+  <label>Obetald rast (minuter)</label><input id="sh-b" type="number" min="0" max="600" inputmode="numeric" value="${x ? x.break_min : 30}">
+  <div class="read" id="pv" style="margin-top:12px"></div>
+  <div class="row"><button type="submit">${x ? "Spara ändring" : "Lägg till"}</button><button type="button" class="sec" id="shx">Avbryt</button></div></form></div>`;
+}
+function empSheet() {
+  if (S.pm === "list") return `<div class="bdp open" id="bdp"></div><div class="sheet open"><div class="grab"></div><h2>Arbetsgivare och regler</h2>
+  ${S.emps.length ? `<div class="card grp" style="margin:0 0 6px">${S.emps.map(e => `<button class="ar" data-ee="${e.id}"><span class="av">${esc(e.name.charAt(0).toUpperCase())}</span><span class="t">${esc(e.name)}<small>${tr("{0} / tim", kr(e.wage))}</small></span><i>›</i></button>`).join("")}</div>` : '<small class="n">Inga arbetsgivare än.</small>'}
+  <div class="row"><button id="ea">Lägg till arbetsgivare</button></div><div class="row"><button class="sec" id="elx">Stäng</button></div></div>`;
+  const d = S.draft, lvl = n => `<div class="obh">OB${n}</div>
+  <div class="two"><div><label>Tillägg</label><input id="e${n}v" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0" value="${esc(d["ob" + n + "_val"])}"></div><div><label>Enhet</label><select id="e${n}t"><option value="kr" ${d["ob" + n + "_type"] === "kr" ? "selected" : ""}>kr per timme</option><option value="pct" ${d["ob" + n + "_type"] === "pct" ? "selected" : ""}>% av timlönen</option></select></div></div>
+  <label>Tider som räknas som OB${n}</label>
+  ${d["ob" + n + "_rules"].map((w, i) => `<div class="win"><span>${winTxt(w)}</span><button type="button" data-wd="${n}:${i}" aria-label="Ta bort">×</button></div>`).join("") || '<small class="n">Inga tider valda än.</small>'}
+  <div class="chips">${PRES.map((q, k) => `<button type="button" class="sec" data-pr="${n}:${k}">${q.n}</button>`).join("")}</div>
+  <label>Egen tid: välj dagar</label><div class="days" data-l="${n}">${ORDER.map(dd => `<button type="button" data-d="${dd}">${DAYS[dd]}</button>`).join("")}</div>
+  <div class="two"><div><label>Från</label><input id="w${n}f" type="time" value="18:00"></div><div><label>Till</label><input id="w${n}t" type="time" value="22:00"></div></div>
+  <div class="row"><button type="button" class="sec" data-wa="${n}">Lägg till tid</button></div>`;
+  return `<div class="bdp open" id="bdp"></div><div class="sheet open"><div class="grab"></div><h2>${d.id ? "Redigera arbetsgivare" : "Ny arbetsgivare"}</h2>
+  <label>Namn</label><input id="en" maxlength="60" value="${esc(d.name)}">
+  <label>Timlön (kr per timme, brutto)</label><input id="ew" type="number" min="0" step="0.01" inputmode="decimal" value="${esc(d.wage)}">
+  ${lvl(1)}${lvl(2)}<small class="n" style="display:block;margin-top:8px">Ligger en tid i både OB1 och OB2 räknas OB2.</small>
+  <div class="obh">Semesterersättning</div>
+  <div class="two"><div><label>Procent</label><input id="evp" type="number" min="0" max="100" step="0.1" inputmode="decimal" value="${esc(d.vac_pct)}"></div><div><label>Utbetalning</label><select id="evm"><option value="perhour" ${d.vac_mode === "perhour" ? "selected" : ""}>Läggs på varje timme</option><option value="monthend" ${d.vac_mode === "monthend" ? "selected" : ""}>I slutet av månaden</option></select></div></div>
+  <small class="n" style="display:block;margin-top:6px">Räknas på lönen inklusive OB.</small>
+  <div class="row"><button id="es">Spara</button><button class="sec" id="ec">Avbryt</button></div>${d.id ? '<button class="lr d" id="edl"><span>Ta bort arbetsgivare</span><i>›</i></button>' : ""}</div>`;
+}
+function syncDraft() { if (!S.draft || !$("#en")) return; const d = S.draft; d.name = $("#en").value; d.wage = $("#ew").value; d.ob1_val = $("#e1v").value; d.ob1_type = $("#e1t").value; d.ob2_val = $("#e2v").value; d.ob2_type = $("#e2t").value; d.vac_pct = $("#evp").value; d.vac_mode = $("#evm").value; }
+function bindPay() {
+  if ($("#pm")) $("#pm").onchange = e => { if (e.target.value) { S.payM = e.target.value; render(); } };
+  if ($("#pmg")) $("#pmg").onclick = () => { S.pm = "list"; render(); };
+  if ($("#pe0")) $("#pe0").onclick = () => { S.draft = newDraft(); S.pm = "edit"; render(); };
+  if ($("#pad")) $("#pad").onclick = () => { S.ps = "new"; render(); };
+  document.querySelectorAll("[data-se]").forEach(b => b.onclick = () => { S.ps = b.dataset.se; render(); });
+  document.querySelectorAll("[data-sd]").forEach(b => b.onclick = async () => { if (!await ask({title: "Ta bort passet?", text: "Det går inte att ångra.", ok: "Fortsätt", danger: true})) return; try { await DB.delShift(b.dataset.sd); await refresh(); } catch (e) { toast("Fel: " + e.message); } });
+  document.querySelectorAll("[data-pi]").forEach(b => b.onclick = () => {
+    const r = monthSum(S.payM).find(x => x.e.id === b.dataset.pi); if (!r) return;
+    const [y, m] = S.payM.split("-").map(Number), nx = new Date(y, m, 25);
+    S.pre = {employer: r.e.name, amount: Math.round(r.total * 100) / 100, paid_date: nx.getFullYear() + "-" + String(nx.getMonth() + 1).padStart(2, "0") + "-25", description: tr("Lön {0}", S.payM)};
+    S.edit = null; S.view = "inc"; S.sheet = true; render();
+  });
+  if ($("#shf")) {
+    const upd = () => { const e = S.emps.find(z => z.id === $("#sh-e").value), d = $("#sh-d").value; if (!e || !d || !$("#sh-s").value || !$("#sh-n").value) { $("#pv").textContent = ""; return; } const p = shiftPay({work_date: d, start_time: $("#sh-s").value, end_time: $("#sh-n").value, break_min: $("#sh-b").value}, e); $("#pv").textContent = tr("{0} arbetade ({1} OB1, {2} OB2) = {3} brutto", fh(p.b + p.o1 + p.o2), fh(p.o1), fh(p.o2), kr(p.gross)); };
+    ["sh-e", "sh-d", "sh-s", "sh-n", "sh-b"].forEach(id => { $("#" + id).oninput = upd; $("#" + id).onchange = upd; }); upd();
+    $("#shf").onsubmit = async ev => {
+      ev.preventDefault();
+      const x = {employer_id: $("#sh-e").value, work_date: $("#sh-d").value, start_time: $("#sh-s").value, end_time: $("#sh-n").value, break_min: Math.max(0, Math.round(Number($("#sh-b").value) || 0))};
+      if (!x.employer_id || !x.work_date || !x.start_time || !x.end_time) return toast("Kontrollera fälten.");
+      if (S.ps !== "new") x.id = S.ps; S.lastEmp = x.employer_id;
+      try { await DB.saveShift(x); S.ps = false; S.payM = x.work_date.slice(0, 7); await refresh(); toast("Sparat"); } catch (e) { toast("Fel: " + e.message); }
+    };
+    $("#shx").onclick = () => { S.ps = false; render(); };
+  }
+  if ($("#elx")) $("#elx").onclick = () => { S.pm = ""; render(); };
+  if ($("#ea")) $("#ea").onclick = () => { S.draft = newDraft(); S.pm = "edit"; render(); };
+  document.querySelectorAll("[data-ee]").forEach(b => b.onclick = () => { S.draft = JSON.parse(JSON.stringify(S.emps.find(x => x.id === b.dataset.ee))); S.pm = "edit"; render(); });
+  if ($("#en")) {
+    document.querySelectorAll(".days button").forEach(b => b.onclick = () => b.classList.toggle("on"));
+    document.querySelectorAll("[data-pr]").forEach(b => b.onclick = () => { syncDraft(); const [n, k] = b.dataset.pr.split(":"); S.draft["ob" + n + "_rules"].push(JSON.parse(JSON.stringify(PRES[k].w))); render(); });
+    document.querySelectorAll("[data-wd]").forEach(b => b.onclick = () => { syncDraft(); const [n, i] = b.dataset.wd.split(":"); S.draft["ob" + n + "_rules"].splice(+i, 1); render(); });
+    document.querySelectorAll("[data-wa]").forEach(b => b.onclick = () => {
+      const n = b.dataset.wa, days = [...document.querySelectorAll('.days[data-l="' + n + '"] button.on')].map(x => +x.dataset.d), from = $("#w" + n + "f").value, to = $("#w" + n + "t").value;
+      if (!days.length) return toast("Välj minst en dag."); if (!from || !to) return toast("Ange från- och tilltid.");
+      syncDraft(); S.draft["ob" + n + "_rules"].push({days, from, to}); render();
+    });
+    $("#ec").onclick = () => { S.pm = S.emps.length ? "list" : ""; S.draft = null; render(); };
+    $("#es").onclick = async () => {
+      syncDraft(); const d = S.draft, name = d.name.trim(), wage = Number(d.wage), num = v => (v === "" || v == null) ? 0 : Number(v);
+      if (!name) return toast("Skriv ett namn."); if (!(wage > 0)) return toast("Ange en timlön.");
+      const v1 = num(d.ob1_val), v2 = num(d.ob2_val), vp = num(d.vac_pct);
+      if (!(v1 >= 0 && v2 >= 0)) return toast("Ange giltiga OB-tillägg."); if (!(vp >= 0 && vp <= 100)) return toast("Semesterersättning ska vara mellan 0 och 100 procent.");
+      const o = {name, wage, ob1_val: v1, ob1_type: d.ob1_type, ob1_rules: d.ob1_rules, ob2_val: v2, ob2_type: d.ob2_type, ob2_rules: d.ob2_rules, vac_pct: vp, vac_mode: d.vac_mode}; if (d.id) o.id = d.id;
+      try { await DB.saveEmp(o); S.pm = "list"; S.draft = null; await refresh(); toast("Sparat"); } catch (e) { toast("Fel: " + e.message); }
+    };
+    if ($("#edl")) $("#edl").onclick = async () => { if (!await ask({title: "Ta bort arbetsgivaren?", text: "Alla pass för arbetsgivaren tas också bort. Det går inte att ångra.", ok: "Fortsätt", danger: true})) return; try { await DB.delEmp(S.draft.id); S.pm = "list"; S.draft = null; await refresh(); } catch (e) { toast("Fel: " + e.message); } };
+  }
+}
+
 // ---------- Arbetsgivarförslag & lönespecsavläsning ----------
 const emps = () => { const m = new Map(); [...S.items].sort((a, b) => b.paid_date.localeCompare(a.paid_date)).forEach(i => { const k = i.employer.trim().toLowerCase(); if (!m.has(k)) m.set(k, i); }); return [...m.values()]; };
 function sugg() {
@@ -376,14 +546,14 @@ async function pdfRead(file) {
   await pg.render({canvasContext: c.getContext("2d"), viewport: vp}).promise; return {canvas: c};
 }
 async function scan(file) {
-  const st = $("#scst"); st.textContent = "Förbereder…"; $("#cand").innerHTML = "";
+  const st = $("#scst"); st.textContent = tr("Förbereder…"); $("#cand").innerHTML = "";
   try {
     let text = "", src;
     if (file.type === "application/pdf") { const r = await pdfRead(file); text = r.text || ""; src = r.canvas; } else src = await imgCanvas(file);
     if (text.trim().length < 40) {
       await loadJS("https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js");
-      st.textContent = "Läser lönespecen… (första gången kan det ta en stund)";
-      const wk = await Tesseract.createWorker("swe", 1, {logger: m => { if (m.status === "recognizing text") st.textContent = "Läser… " + Math.round(m.progress * 100) + " %"; }});
+      st.textContent = tr("Läser lönespecen… (första gången kan det ta en stund)");
+      const wk = await Tesseract.createWorker("swe", 1, {logger: m => { if (m.status === "recognizing text") st.textContent = tr("Läser…") + " " + Math.round(m.progress * 100) + " %"; }});
       await wk.setParameters({tessedit_pageseg_mode: "6", preserve_interword_spaces: "1"});
       const d = (await wk.recognize(src)).data; await wk.terminate();
       text = d.words && d.words.length ? toRows(d.words.map(w => ({t: w.text, x: w.bbox.x0, y: (w.bbox.y0 + w.bbox.y1) / 2, h: w.bbox.y1 - w.bbox.y0}))) : d.text;
@@ -397,7 +567,8 @@ async function scan(file) {
     const chip = (t, v, l) => `<button type="button" class="sec" data-t="${t}" data-v="${v}">${l}</button>`;
     $("#cand").innerHTML = (p.amounts.length ? `<label>Belopp som hittades, tryck för att välja</label><div class="chips">${p.amounts.map(a => chip("fa", a, kr(a))).join("")}</div>` : "") + (p.dates.length > 1 ? `<label>Datum som hittades, tryck för att välja</label><div class="chips">${p.dates.map(d => chip("fd", d, d)).join("")}</div>` : "");
     $("#cand").querySelectorAll("button").forEach(b => b.onclick = () => { $("#" + b.dataset.t).value = b.dataset.v; });
-    st.textContent = (got.length ? "Ifyllt: " + got.join(", ") + ". " : "Hittade inget tydligt. ") + (p.amount ? "" : "Bruttolönen hittades inte, välj bland beloppen nedan eller skriv in den. ") + "Kontrollera alltid uppgifterna.";
+    st.textContent = (got.length ? tr("Ifyllt: {0}.", got.map(x => tr(x)).join(", ")) + " " : tr("Hittade inget tydligt.") + " ") + (p.amount ? "" : tr("Bruttolönen hittades inte, välj bland beloppen nedan eller skriv in den.") + " ") + tr("Kontrollera alltid uppgifterna.");
+    $("#cand").innerHTML = trHTML($("#cand").innerHTML);
   } catch (e) { st.textContent = "Fel: " + e.message; }
 }
 
@@ -430,10 +601,10 @@ function drawer() {
   ${CLOUD && S.user ? '<div class="dsec">Konto</div><button class="mi" id="dlo">Logga ut<span>›</span></button>' : ""}
   </aside>`;
 }
-function renderDrawer() { $("#dr").innerHTML = S.menu ? drawer() : ""; if (!S.menu) return;
+function renderDrawer() { $("#dr").innerHTML = trHTML(S.menu ? drawer() : ""); if (!S.menu) return;
   $("#dbd").onclick = () => { S.menu = false; renderDrawer(); };
   if ($("#dct")) $("#dct").onclick = contact;
-  document.querySelectorAll("[data-nav]").forEach(b => b.onclick = () => { S.view = b.dataset.nav; S.sub = b.dataset.sub || ""; S.menu = false; S.sheet = false; S.edit = null; render(); });
+  document.querySelectorAll("[data-nav]").forEach(b => b.onclick = () => { S.view = b.dataset.nav; S.sub = b.dataset.sub || ""; S.menu = false; S.sheet = false; S.pre = null; S.edit = null; render(); });
   if ($("#dlo")) $("#dlo").onclick = async () => { await sb.auth.signOut(); clearCache(); S.user = null; S.items = []; S.menu = false; render(); };
 }
 $("#mb").onclick = () => { S.menu = true; renderDrawer(); };
@@ -443,21 +614,22 @@ function render() {
   const nav = $("#nav");
   if (CLOUD && S.recover) {
     nav.hidden = true; $("#mb").hidden = true; document.body.classList.remove("in");
-    $("#app").innerHTML = '<h1>Nytt lösenord</h1><div class="card"><label>Nytt lösenord (minst 8 tecken)</label><input id="np" type="password" minlength="8" autocomplete="new-password"><div class="row"><button id="npb">Spara</button></div></div>';
+    $("#app").innerHTML = trHTML('<h1>Nytt lösenord</h1><div class="card"><label>Nytt lösenord (minst 8 tecken)</label><input id="np" type="password" minlength="8" autocomplete="new-password"><div class="row"><button id="npb">Spara</button></div></div>');
     $("#npb").onclick = async () => { const v = $("#np").value; if (v.length < 8) return toast("Minst 8 tecken."); const r = await sb.auth.updateUser({password: v}); if (r.error) return toast(r.error.message); S.recover = false; toast("Lösenordet är ändrat"); await refresh(); };
     return;
   }
-  if (CLOUD && !S.user) { nav.hidden = true; $("#mb").hidden = true; document.body.classList.remove("in"); S.menu = false; $("#dr").innerHTML = ""; $("#app").innerHTML = vAuth(); return bindAuth(); }
+  if (CLOUD && !S.user) { nav.hidden = true; $("#mb").hidden = true; document.body.classList.remove("in"); S.menu = false; $("#dr").innerHTML = ""; $("#app").innerHTML = trHTML(vAuth()); return bindAuth(); }
   nav.hidden = false; $("#mb").hidden = false; document.body.classList.add("in");
-  const tabs = [["dash",'<svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="2"/><rect x="14" y="3" width="7" height="5" rx="2"/><rect x="14" y="12" width="7" height="9" rx="2"/><rect x="3" y="16" width="7" height="5" rx="2"/></svg>',"Dashboard"],["inc",'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>',"Inkomster"],["stat",'<svg viewBox="0 0 24 24"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>',"Statistik"],["set",'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="9.5" r="3"/><path d="M6.5 18.5c1-2.6 3.3-4 5.5-4s4.5 1.4 5.5 4"/></svg>',"Mitt konto"]];
-  nav.innerHTML = tabs.map(t => `<a data-v="${t[0]}" class="${S.view === t[0] ? "on" : ""}"><span>${t[1]}</span>${t[2]}</a>`).join("");
-  $("#app").innerHTML = {dash:vDash, inc:vInc, stat:vStat, set:vSet}[S.view]();
+  const tabs = [["dash",'<svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="2"/><rect x="14" y="3" width="7" height="5" rx="2"/><rect x="14" y="12" width="7" height="9" rx="2"/><rect x="3" y="16" width="7" height="5" rx="2"/></svg>',"Dashboard"],["inc",'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>',"Inkomster"],["pay",'<svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10h18M16 14.5h2"/></svg>',"Lön"],["stat",'<svg viewBox="0 0 24 24"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>',"Statistik"],["set",'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="9.5" r="3"/><path d="M6.5 18.5c1-2.6 3.3-4 5.5-4s4.5 1.4 5.5 4"/></svg>',"Mitt konto"]];
+  nav.innerHTML = trHTML(tabs.map(t => `<a data-v="${t[0]}" class="${S.view === t[0] ? "on" : ""}"><span>${t[1]}</span>${t[2]}</a>`).join(""));
+  $("#app").innerHTML = trHTML({dash:vDash, inc:vInc, pay:vPay, stat:vStat, set:vSet}[S.view]());
   bind(); renderDrawer();
   setTimeout(() => { const g = $("#gp"); if (g) g.style.strokeDasharray = g.dataset.p + " 100"; }, 40);
 }
 function bindAuth() {
+  $("#lg2").onclick = () => setLang(LANG === "en" ? "sv" : "en");
   $("#sw").onclick = () => { S.authMode = S.authMode === "up" ? "in" : "up"; render(); };
-  if ($("#fp")) $("#fp").onclick = async () => { const em = $("#ae").value.trim(); if (!em) return toast("Skriv in din e-post först."); const r = await sb.auth.resetPasswordForEmail(em, {redirectTo: location.origin + location.pathname}); toast(r.error ? sbErr(r.error.message) : "Vi har skickat en länk för nytt lösenord."); };
+  if ($("#fp")) $("#fp").onclick = async () => { const em = $("#ae").value.trim(); if (!em) return toast("Skriv in din e-post först."); const r = await sb.auth.resetPasswordForEmail(em, {redirectTo: NATIVE ? WEB_URL : location.origin + location.pathname}); toast(r.error ? sbErr(r.error.message) : "Vi har skickat en länk för nytt lösenord."); };
   $("#af").onsubmit = async ev => {
     ev.preventDefault();
     const up = S.authMode === "up", cred = {email: $("#ae").value.trim(), password: $("#ap").value};
@@ -475,16 +647,17 @@ function bindAuth() {
   };
 }
 function bind() {
-  document.querySelectorAll("nav a").forEach(a => a.onclick = () => { S.view = a.dataset.v; S.edit = null; S.sheet = false; S.manage = false; S.sub = ""; render(); });
+  document.querySelectorAll("nav a").forEach(a => a.onclick = () => { S.view = a.dataset.v; S.edit = null; S.sheet = false; S.pre = null; S.manage = false; S.sub = ""; S.ps = false; S.pm = ""; S.draft = null; render(); });
   if ($("#py")) $("#py").onchange = e => { S.year = +e.target.value; S.sel = -1; render(); };
   document.querySelectorAll("[data-h]").forEach(b => b.onclick = () => { S.half = +b.dataset.h; S.sel = -1; render(); });
-  document.querySelectorAll("[data-go]").forEach(b => b.onclick = () => { S.view = b.dataset.go; S.sheet = true; S.edit = null; render(); });
+  document.querySelectorAll("[data-go]").forEach(b => b.onclick = () => { S.view = b.dataset.go; S.sheet = true; S.pre = null; S.edit = null; render(); });
   if ($("#ob1")) $("#ob1").onclick = () => { S.view = "set"; S.sub = "settings"; render(); scrollTo(0, 0); };
   if ($("#ob2")) $("#ob2").onclick = () => { S.view = "inc"; S.sheet = true; S.edit = null; render(); };
   if ($("#obx")) $("#obx").onclick = () => { localStorage.setItem("klyra_onb", "1"); render(); };
-  if ($("#add")) $("#add").onclick = () => { S.sheet = true; S.edit = null; render(); };
-  if ($("#bdp")) $("#bdp").onclick = () => { S.sheet = false; S.edit = null; S.manage = false; render(); };
+  if ($("#add")) $("#add").onclick = () => { S.sheet = true; S.pre = null; S.edit = null; render(); };
+  if ($("#bdp")) $("#bdp").onclick = () => { S.sheet = false; S.pre = null; S.edit = null; S.manage = false; S.ps = false; S.pm = ""; S.draft = null; render(); };
   document.querySelectorAll(".cols [data-m]").forEach(b => b.onclick = () => { S.sel = +b.dataset.m; render(); });
+  if (S.view === "pay") bindPay();
   if ($("#f")) {
     $("#f").onsubmit = async ev => {
       ev.preventDefault();
@@ -492,9 +665,9 @@ function bind() {
       if (!emp || !(amount > 0) || !/^\d{4}-\d{2}-\d{2}$/.test(d)) return toast("Kontrollera fälten.");
       const it = {employer:(emps().find(i => i.employer.toLowerCase() === emp.toLowerCase())?.employer || emp), amount, paid_date:d, category:$("#fc").value.trim(), description:$("#fx").value.trim()};
       if (S.edit) it.id = S.edit;
-      try { await DB.save(it); S.edit = null; S.sheet = false; await refresh(); toast("Sparat"); } catch (e) { toast("Fel: " + e.message); }
+      try { await DB.save(it); S.edit = null; S.sheet = false; S.pre = null; await refresh(); toast("Sparat"); } catch (e) { toast("Fel: " + e.message); }
     };
-    if ($("#fcancel")) $("#fcancel").onclick = () => { S.edit = null; S.sheet = false; render(); };
+    if ($("#fcancel")) $("#fcancel").onclick = () => { S.edit = null; S.sheet = false; S.pre = null; render(); };
     $("#fe").oninput = sugg; $("#fe").onfocus = sugg;
     $("#up").onclick = () => $("#fup").click();
     $("#fup").onchange = ev => { const f = ev.target.files[0]; ev.target.value = ""; if (f) scan(f); };
@@ -516,7 +689,7 @@ function bind() {
     if ($("#rf")) $("#rf").onchange = async e => {
       try {
         const j = JSON.parse(await e.target.files[0].text());
-        if (!Array.isArray(j.items)) throw new Error("bad"); if (!await ask({title: "Återställ backup?", text: `${j.items.length} inkomster läggs till i ditt konto.`, ok: "Fortsätt"})) return;
+        if (!Array.isArray(j.items)) throw new Error("bad"); if (!await ask({title: "Återställ backup?", text: tr("{0} inkomster läggs till i ditt konto.", j.items.length), ok: "Fortsätt"})) return;
         for (const i of j.items) { if (!(Number(i.amount) > 0) || !/^\d{4}-\d{2}-\d{2}$/.test(i.paid_date)) continue; await DB.save({employer:String(i.employer || "").slice(0, 80), amount:Number(i.amount), paid_date:i.paid_date, category:i.category || "", description:i.description || ""}); }
         for (const [k, v] of Object.entries(j.limits || {})) { const [y, h] = k.split("-"); await DB.setLimit(+y, +h, Number(v)); }
         await refresh(); toast("Backup återställd");
@@ -552,21 +725,26 @@ function bind() {
     };
     if ($("#tosett")) $("#tosett").onclick = () => { S.sub = "settings"; render(); scrollTo(0, 0); };
     if ($("#bk")) $("#bk").onclick = () => { S.sub = ""; render(); scrollTo(0, 0); };
+    if ($("#lang")) $("#lang").onclick = pickLang;
     if ($("#hlp")) $("#hlp").onclick = () => { S.menu = true; renderDrawer(); };
     if ($("#sup")) $("#sup").onclick = contact;
   }
 }
-function dl(name, type, txt) { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([txt], {type})); a.download = name; a.click(); }
+async function dl(name, type, txt) {
+  const P = window.Capacitor && window.Capacitor.Plugins;
+  if (NATIVE && P && P.Filesystem && P.Share) { try { const r = await P.Filesystem.writeFile({path: name, data: txt, directory: "CACHE", encoding: "utf8"}); await P.Share.share({title: name, url: r.uri}); } catch (e) { toast("Kunde inte dela filen"); } return; }
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([txt], {type})); a.download = name; a.click();
+}
 
 let synced = false;
-function startSync() { if (synced) return; synced = true; sb.channel("sync").on("postgres_changes", {event:"*", schema:"public", table:"incomes"}, refresh).on("postgres_changes", {event:"*", schema:"public", table:"limits"}, refresh).subscribe(); }
-if ("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js").catch(() => {});
+function startSync() { if (synced) return; synced = true; sb.channel("sync").on("postgres_changes", {event:"*", schema:"public", table:"incomes"}, refresh).on("postgres_changes", {event:"*", schema:"public", table:"limits"}, refresh).on("postgres_changes", {event:"*", schema:"public", table:"pay_employers"}, refresh).on("postgres_changes", {event:"*", schema:"public", table:"pay_shifts"}, refresh).subscribe(); }
+if (!NATIVE && "serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js").catch(() => {});
 function stored() { try { const k = Object.keys(localStorage).find(k => /^sb-.+-auth-token$/.test(k)); const v = k && JSON.parse(localStorage.getItem(k)); return v && v.user ? v : null; } catch (e) { return null; } }
 (async function init() {
   $("#app").innerHTML = '<div class="splash"><b>Fribel</b><div class="spin"></div></div>';
   if (CLOUD) {
     const st0 = stored();
-    if (st0) { S.user = st0.user; try { const c = JSON.parse(localStorage.getItem("klyra_cache_" + st0.user.id) || "null"); if (c) { S.items = c.items; S.limits = c.limits; } } catch (e) {} render(); }
+    if (st0) { S.user = st0.user; try { const c = JSON.parse(localStorage.getItem("klyra_cache_" + st0.user.id) || "null"); if (c) { S.items = c.items; S.limits = c.limits; S.emps = c.emps || []; S.shifts = c.shifts || []; } } catch (e) {} render(); }
     if (!(await loadSb())) { CLOUD = false; throw new Error("Kunde inte ladda inloggningsmodulen. Kontrollera internetanslutningen och försök igen."); }
     sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {auth: {persistSession: true, autoRefreshToken: true, detectSessionInUrl: true}});
     sb.auth.onAuthStateChange((ev, se) => {
