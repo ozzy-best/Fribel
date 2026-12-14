@@ -1,23 +1,32 @@
-
 {
-  "name": "Klyra",
-  "short_name": "Klyra",
-  "description": "Håll koll på dina inkomster och ditt CSN-fribelopp.",
-  "start_url": "./index.html",
+  "name": "Fribel",
+  "short_name": "Fribel",
+  "description": "Håll koll på ditt CSN-fribelopp",
+  "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#eef1f6",
+  "orientation": "portrait",
+  "background_color": "#161d3a",
   "theme_color": "#2646d8",
+  "lang": "sv",
   "icons": [
     {
-      "src": "./icon-192.png",
+      "src": "icon-192.png",
       "sizes": "192x192",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any"
     },
     {
-      "src": "./icon-512.png",
+      "src": "icon-512.png",
       "sizes": "512x512",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ]
 }
