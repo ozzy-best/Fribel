@@ -1,0 +1,29 @@
+name: Bygg iOS (testbygge utan signering)
+# Kontrollerar att iPhone-appen går att bygga. Resultatet är INTE installerbart på en iPhone.
+# För App Store behövs ett Apple Developer-konto, signering och provisioning (se BUTIK-CHECKLISTA.md).
+on:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Samla webbfiler
+        run: |
+          mkdir -p www
+          cp index.html config.js integritet.html villkor.html manifest.json sw.js *.png www/
+      - run: npm install
+      - run: npx cap add ios
+      - name: Ikon och startbild
+        run: npx capacitor-assets generate --ios
+      - name: Behörighetstexter
+        run: |
+          /usr/libexec/PlistBuddy -c "Add :NSCameraUsageDescription string Fribel använder kameran för att läsa din lönespecifikation." ios/App/App/Info.plist
+          /usr/libexec/PlistBuddy -c "Add :NSPhotoLibraryUsageDescription string Fribel läser en bild på din lönespecifikation som du själv väljer." ios/App/App/Info.plist
+      - run: npx cap sync ios
+      - name: Bygg för simulator
+        run: |
+          xcodebuild -workspace ios/App/App.xcworkspace -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build

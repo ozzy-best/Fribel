@@ -1,0 +1,7 @@
+{
+  "appId": "se.fribel.app",
+  "appName": "Fribel",
+  "webDir": "www",
+  "backgroundColor": "#0b1020",
+  "server": { "androidScheme": "https" }
+}
