@@ -1,5 +1,4 @@
 <!DOCTYPE html>
-
 <html lang="sv">
 <head>
 <meta charset="utf-8">
@@ -421,7 +420,7 @@ const ICO = {
   trash:'<svg viewBox="0 0 24 24"><path d="M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13"/></svg>',
   globe:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.6 3.8 5.6 3.8 9S14.600 18.400 12 21M12 3C9.400 5.600 8.200 8.600 8.200 12S9.400 18.400 12 21"/></svg>',
   back:'<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>'};
-const ar = (id, ic, t, sub, o = {}) => { const tag = o.href ? "a" : "button", at = o.href ? `href="${o.href}" target="_blank" rel="noopener"` : `type="button" id="${id}"`; return `<${tag} ${at} class="ar ${o.d ? "d" : ""}">${ICO[ic]}<span class="t">${t}${sub ? `<small>${sub}</small>` : ""}</span><i>${o.href ? "↗" : "›"}</i></${tag}>`; };
+const ar = (id, ic, t, sub, o = {}) => { const tag = o.href ? "a" : "button", at = o.href ? `href="${o.href}" ${o.same ? "" : 'target="_blank" rel="noopener"'}` : `type="button" id="${id}"`; return `<${tag} ${at} class="ar ${o.d ? "d" : ""}">${ICO[ic]}<span class="t">${t}${sub ? `<small>${sub}</small>` : ""}</span><i>${o.href && !o.same ? "↗" : "›"}</i></${tag}>`; };
 function vSet() {
   if (S.sub === "settings") return vSettings();
   const md = S.user?.user_metadata || {}, nm = fullName(md), ini = (((md.first_name || nm.split(" ")[0] || "")[0] || "") + ((md.last_name || nm.split(" ")[1] || "")[0] || "")).toUpperCase();
@@ -431,7 +430,7 @@ function vSet() {
   <div class="sh">Data</div>
   <div class="card grp">${ar("ecsv", "down", "Exportera CSV")}${ar("ebk", "file", "Exportera backup", localStorage.getItem("klyra_backup") ? "Senast: " + localStorage.getItem("klyra_backup") : "Ingen backup gjord än")}${ar("rbk", "up", "Återställ backup")}${CLOUD ? "" : ar("wipe", "trash", "Radera all data", "", {d: 1})}</div>
   <div class="sh">Information och hjälp</div>
-  <div class="card grp">${ar("", "link", "Hitta ditt fribelopp", "Öppnar csn.se", {href: "https://www.csn.se/bidrag-och-lan/studiemedel/inkomst-och-fribelopp.html"})}${ar("hlp", "help", "Hjälp och vanliga frågor")}${ar("sup", "head", "Support och kontakt")}${ar("", "shield", "Integritetspolicy", "", {href: "integritet.html"})}${ar("", "file", "Användarvillkor", "", {href: "villkor.html"})}</div>
+  <div class="card grp">${ar("", "link", "Hitta ditt fribelopp", "Öppnar csn.se", {href: "https://www.csn.se/bidrag-och-lan/studiemedel/inkomst-och-fribelopp.html"})}${ar("hlp", "help", "Hjälp och vanliga frågor")}${ar("sup", "head", "Support och kontakt")}${ar("", "shield", "Integritetspolicy", "", {href: "integritet.html", same: 1})}${ar("", "file", "Användarvillkor", "", {href: "villkor.html", same: 1})}</div>
   ${CLOUD ? '<button class="outl" id="lo">Logga ut</button>' : ""}<div class="ver">Version 1.0</div>
   ${CLOUD && S.manage ? manageSheet() : ""}`;
 }
@@ -748,8 +747,8 @@ function drawer() {
   </div></details>
   <div class="dsec">Support</div>
   <button class="mi" id="dct">Kontakta oss<span>›</span></button>
-  <a class="mi" href="integritet.html" target="_blank">Integritetspolicy<span>›</span></a>
-  <a class="mi" href="villkor.html" target="_blank">Användarvillkor<span>›</span></a>
+  <a class="mi" href="integritet.html">Integritetspolicy<span>›</span></a>
+  <a class="mi" href="villkor.html">Användarvillkor<span>›</span></a>
   <details><summary>Om appen<span>+</span></summary><div><p>Fribel version 1.0. Appen är ett fristående hjälpmedel och inte kopplad till CSN. Beräkningarna är vägledande, det är CSN:s beslut som gäller.</p></div></details>
   ${CLOUD && S.user ? '<div class="dsec">Konto</div><button class="mi" id="dlo">Logga ut<span>›</span></button>' : ""}
   </aside>`;
